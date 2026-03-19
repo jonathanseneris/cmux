@@ -1,0 +1,56 @@
+#!/bin/bash
+# ===========================================
+# Dev Environment Cheatsheet
+# ===========================================
+
+cat << 'EOF'
+╔═══════════════════════════════════════════════════════════════╗
+║               DEV ENVIRONMENT CHEATSHEET                      ║
+║                   Prefix: Ctrl+Space                          ║
+╠═══════════════════════════════════════════════════════════════╣
+║  ESSENTIAL                                                    ║
+║  ─────────────────────────────────────────────────────────────║
+║  Prefix + d         Detach (exit tmux, session stays alive)   ║
+║  Prefix + p         Switch project                            ║
+║  Prefix + f         Find file (fuzzy search, opens in $EDITOR)║
+║  Prefix + /         Search content (grep, opens in $EDITOR)   ║
+║  Prefix + g         Git (opens lazygit popup)                 ║
+║                                                               ║
+║  PANES                                                        ║
+║  ─────────────────────────────────────────────────────────────║
+║  Prefix + -         Split horizontally (top/bottom)           ║
+║  Prefix + \         Split vertically (left/right)             ║
+║  Prefix + arrows    Navigate between panes                    ║
+║  Alt + arrows       Navigate panes (no prefix needed)         ║
+║  Prefix + x         Close current pane                        ║
+║  Prefix + z         Zoom pane (toggle fullscreen)             ║
+║                                                               ║
+║  WINDOWS                                                      ║
+║  ─────────────────────────────────────────────────────────────║
+║  Prefix + c         Create new window                         ║
+║  Prefix + 1-9       Switch to window by number                ║
+║  Prefix + n         Next window                               ║
+║  Prefix + ,         Rename window                             ║
+║                                                               ║
+║  COPY MODE (scroll/select)                                    ║
+║  ─────────────────────────────────────────────────────────────║
+║  Prefix + [         Enter copy mode (scroll with arrows/vim)  ║
+║  q                  Exit copy mode                            ║
+║  v                  Start selection                           ║
+║  y                  Copy selection                            ║
+║                                                               ║
+║  OTHER                                                        ║
+║  ─────────────────────────────────────────────────────────────║
+║  Prefix + r         Reload tmux config                        ║
+║  Prefix + ?         Show this cheatsheet                      ║
+║                                                               ║
+║  OUTSIDE TMUX                                                 ║
+║  ─────────────────────────────────────────────────────────────║
+║  dev                Start/attach dev session (project picker) ║
+║  dev <project>      Open specific project                     ║
+║  dev .              Open current directory                    ║
+╚═══════════════════════════════════════════════════════════════╝
+EOF
+
+echo ""
+read -n 1 -s -r -p "Press any key to close..."

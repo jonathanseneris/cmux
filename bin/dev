@@ -1,0 +1,164 @@
+#!/bin/bash
+# ===========================================
+# dev - Tmux Development Environment Launcher
+# ===========================================
+# Usage:
+#   dev                  Open project selector
+#   dev <project>        Open directly in project
+#   dev .                Open in current directory
+#   dev new <name>       Create new project and open it
+
+PROJECTS_DIR="${DEV_PROJECTS_DIR:-$HOME/projects}"
+SESSION_NAME="dev"
+
+# Get project path
+get_project_path() {
+    local project="$1"
+
+    if [[ -z "$project" ]]; then
+        # No argument: show project selector
+        project=$(find "$PROJECTS_DIR" -maxdepth 1 -mindepth 1 -type d 2>/dev/null | \
+            sed 's|.*/||' | sort | \
+            fzf --prompt="Project > " --header="Select a project (ESC to cancel)")
+
+        if [[ -z "$project" ]]; then
+            echo "No project selected."
+            exit 0
+        fi
+        echo "$PROJECTS_DIR/$project"
+    elif [[ "$project" == "." ]]; then
+        # Current directory
+        pwd
+    elif [[ -d "$PROJECTS_DIR/$project" ]]; then
+        # Project name
+        echo "$PROJECTS_DIR/$project"
+    elif [[ -d "$project" ]]; then
+        # Full path
+        echo "$project"
+    else
+        echo "Project not found: $project" >&2
+        exit 1
+    fi
+}
+
+# Create window with layout for a project
+create_window() {
+    local project_path="$1"
+    local window_name="$2"
+
+    # Create new window
+    tmux new-window -t "$SESSION_NAME" -n "$window_name" -c "$project_path"
+
+    # Create layout: main pane (65%), right side split into git (top) and shell (bottom)
+    tmux split-window -h -t "$SESSION_NAME:$window_name" -p 35 -c "$project_path"
+    tmux split-window -v -t "$SESSION_NAME:$window_name" -p 50 -c "$project_path"
+
+    # Start lazygit in right-top pane if it's a git repo
+    if [[ -d "$project_path/.git" ]] && command -v lazygit &>/dev/null; then
+        tmux send-keys -t "$SESSION_NAME:$window_name.2" "lazygit" Enter
+    fi
+
+    # Focus main pane
+    tmux select-pane -t "$SESSION_NAME:$window_name.1"
+}
+
+# Create initial session with first project
+create_session() {
+    local project_path="$1"
+    local window_name="$2"
+
+    # Create session with first window
+    tmux new-session -d -s "$SESSION_NAME" -c "$project_path" -n "$window_name"
+
+    # Create layout: main pane (65%), right side split into git (top) and shell (bottom)
+    tmux split-window -h -t "$SESSION_NAME:$window_name" -p 35 -c "$project_path"
+    tmux split-window -v -t "$SESSION_NAME:$window_name" -p 50 -c "$project_path"
+
+    # Start lazygit in right-top pane if it's a git repo
+    if [[ -d "$project_path/.git" ]] && command -v lazygit &>/dev/null; then
+        tmux send-keys -t "$SESSION_NAME:$window_name.2" "lazygit" Enter
+    fi
+
+    # Focus main pane
+    tmux select-pane -t "$SESSION_NAME:$window_name.1"
+}
+
+# Create a new project
+create_new_project() {
+    local name="$1"
+
+    if [[ -z "$name" ]]; then
+        echo "Usage: dev new <project-name>" >&2
+        exit 1
+    fi
+
+    local project_path="$PROJECTS_DIR/$name"
+
+    if [[ -d "$project_path" ]]; then
+        echo "Project already exists: $name" >&2
+        echo "Opening existing project..."
+        echo "$project_path"
+        return 0
+    fi
+
+    mkdir -p "$project_path"
+    cd "$project_path" && git init --quiet
+    echo "# $name" > "$project_path/README.md"
+    echo "Created new project: $project_path"
+    echo "$project_path"
+}
+
+# Main logic
+main() {
+    # Handle 'new' subcommand
+    if [[ "$1" == "new" ]]; then
+        local project_path
+        project_path=$(create_new_project "$2")
+        if [[ $? -ne 0 ]]; then
+            exit 1
+        fi
+        shift 2
+        set -- "$project_path"
+    fi
+
+    local project_path
+    project_path=$(get_project_path "$1")
+
+    if [[ $? -ne 0 ]]; then
+        exit 1
+    fi
+
+    # Window name = project folder name (sanitized)
+    local window_name
+    window_name=$(basename "$project_path" | tr '.:' '-')
+
+    # Check if session exists
+    if tmux has-session -t "$SESSION_NAME" 2>/dev/null; then
+        # Session exists - check if window for this project exists
+        if tmux list-windows -t "$SESSION_NAME" -F '#W' | grep -q "^${window_name}$"; then
+            # Window exists - switch to it
+            tmux select-window -t "$SESSION_NAME:$window_name"
+        else
+            # Create new window for this project
+            create_window "$project_path" "$window_name"
+        fi
+
+        # Attach or switch
+        if [[ -n "$TMUX" ]]; then
+            tmux switch-client -t "$SESSION_NAME"
+        else
+            tmux attach -t "$SESSION_NAME"
+        fi
+    else
+        # Create new session with first project
+        create_session "$project_path" "$window_name"
+
+        if [[ -n "$TMUX" ]]; then
+            tmux switch-client -t "$SESSION_NAME"
+        else
+            tmux attach -t "$SESSION_NAME"
+        fi
+    fi
+}
+
+main "$@"
